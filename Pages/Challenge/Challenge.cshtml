@@ -1,0 +1,171 @@
+@page "/challenge"
+@model mario_dsa_admin.Pages.Challenge.ChallengeModel
+
+@{
+    Layout = "Shared/_Layout";
+}
+
+<div class="container-fluid py-3">
+    <h2 class="fw-bold text-center mb-4 m-0 p-0">Quản lý đề bài</h2>
+
+    <!-- Bộ lọc -->
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="text" name="Id" value="@Model.Id" class="form-control" placeholder="Tìm theo ID" />
+        </div>
+        <div class="col-md-3">
+            <select name="Difficulty" class="form-select">
+                <option value="">-- Chọn độ khó --</option>
+                <option value="Easy" selected="@("Easy" == Model.Difficulty)">Dễ</option>
+                <option value="Medium" selected="@("Medium" == Model.Difficulty)">Trung Bình</option>
+                <option value="Hard" selected="@("Hard" == Model.Difficulty)">Khó</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Lọc</button>
+        </div>
+    </form>
+
+    <!-- Bảng danh sách challenge -->
+    <div class="card shadow-sm border-0"> 
+    <div class="card-body p-0"> 
+    <div class="table-responsive" style="max-height:75vh; overflow-y:auto;">
+    <table class="table table-bordered table-hover align-middle overflow-y-auto" style="max-height: 70vh">
+        <thead class="table-light table-fixed table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Độ khó</th>
+                <th>Sức chứa tối đa</th>
+                <th>Giá trị tối đa</th>
+                <th>Thời lượng</th>
+                <th>Ngày tạo</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var c in Model.Challenges)
+        {
+            <tr>
+                <td>@c.Id</td>
+                <td>@(c.Difficulty == "easy" ? "Dễ" : c.Difficulty == "medium" ? "Trung Bình" : "Khó")</td>
+                <td>@c.MaxCapacity</td>
+                <td>@c.MaxValue</td>
+                <td>@Math.Floor((decimal)c.MaxDuration / 60) phút @(c.MaxDuration % 60) giây</td>
+                <td>@c.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>
+                    <button class="btn btn-sm btn-info" onclick="showChallengeDetail('@c.Id')">
+                        Chi tiết
+                    </button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    </div>
+    </div>
+</div>
+<!-- Modal chi tiết challenge -->
+<div class="modal fade" id="challengeDetailModal" tabindex="-1" aria-labelledby="challengeDetailLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="challengeDetailLabel">Chi tiết đề bài</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="challengeDetailContent">
+        <!-- Nội dung chi tiết sẽ load bằng JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+    async function showChallengeDetail(id) {
+        const res = await fetch(`http://localhost:5119/api/challenge/get-by-id?id=${id}`);
+        if (!res.ok) {
+            alert("Không tải được dữ liệu chi tiết!");
+            return;
+        }
+        const data = await res.json();
+
+        // ✅ lấy holeCells từ dpBoardWithMiss
+        const holeCells = findHoleCell(data.dpBoardWithMiss);
+
+        const content = document.getElementById("challengeDetailContent");
+        content.innerHTML = `
+        <div class="mb-3"><strong>ID:</strong> ${data.id}</div>
+        <div class="mb-3"><strong>Độ khó:</strong> ${data.difficulty}</div>
+        <div class="mb-3"><strong>Sức chứa tối đa:</strong> ${data.maxCapacity} | 
+            <strong>Giá trị tối đa:</strong> ${data.maxValue} | 
+            <strong>Thời lượng:</strong> ${data.maxDuration}
+        </div>
+        <div class="mb-3"><strong>Ngày tạo:</strong> ${new Date(data.createdAt).toLocaleString()}</div>
+        <hr/>
+        <h6>Các vật phẩm</h6>
+        <table class="table table-bordered">
+            <thead><tr><th>ID</th><th>Trọng lượng</th><th>Giá trị</th></tr></thead>
+            <tbody>
+                ${data.quesData.map(i => `
+                    <tr><td>${i.id}</td><td>${i.weight}</td><td>${i.value}</td></tr>
+                `).join("")}
+            </tbody>
+        </table>
+        <hr/>
+        <h6>Bảng quy hoạch động (Có Miss)</h6>
+        ${renderMatrix(data.dpBoardWithMiss, [], true)}
+        <h6>Bảng quy hoạch động (Đáp án)</h6>
+        ${renderMatrix(data.dpBoard, [], false, holeCells)}
+    `;
+
+        new bootstrap.Modal(document.getElementById("challengeDetailModal")).show();
+    }
+
+    function renderMatrix(matrix, path = [], highlightMiss = false, holeCells = []) {
+        if (!matrix || matrix.length === 0) return "<p class='text-muted'>Không có dữ liệu.</p>";
+
+        const traceSet = new Set(path.map(p => `${p.row}-${p.col}`));
+        const holeSet = new Set(holeCells.map(h => `${h.row}-${h.col}`));
+
+        let html = "<table class='table table-bordered text-center'>";
+        matrix.forEach((row, i) => {
+            html += "<tr>";
+            row.forEach((cell, j) => {
+                let cls = "";
+                if (highlightMiss && cell === -1) {
+                    cls = "table-danger"; // ô bị đục lỗ (X)
+                    cell = "?";
+                }
+                else if (holeSet.has(`${i}-${j}`)) {
+                    cls = "table-success"; // highlight các ô lỗ trên bảng chuẩn
+                }
+                else if (traceSet.has(`${i}-${j}`)) {
+                    cls = "table-success fw-bold"; // tracePath
+                }
+                html += `<td class="${cls}">${cell}</td>`;
+            });
+            html += "</tr>";
+        });
+        html += "</table>";
+        return html;
+    }
+
+    function findHoleCell(dpBoardWithMiss) {
+        const holes = [];
+        if (!dpBoardWithMiss) return holes;
+        for (let i = 0; i < dpBoardWithMiss.length; i++) {
+            for (let j = 0; j < dpBoardWithMiss[i].length; j++) {
+                if (dpBoardWithMiss[i][j] === -1) {
+                    holes.push({
+                        row: i,
+                        col: j
+                    });
+                }
+            }
+        }
+        return holes;
+    }
+</script>
+
+}

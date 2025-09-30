@@ -1,0 +1,114 @@
+@page "/user"
+@model mario_dsa_admin.Pages.Users.UsersModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="mt-4 ">
+    <h2 class="mb-4 fw-bolder text-center">Quản lý người dùng</h2>
+    <div class="card shadow-sm rounded-3">
+        <div class="card-header bg-light">
+            <div class="row g-3 align-items-center w-100 m-0">
+                <form method="get" class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <input name="search" type="text" class="form-control" placeholder="Tìm kiếm theo từ khoá">
+                    </div>
+                    <div class="col-md-4">
+                        <select name="badgeId" class="form-select">
+                            <option value="">Tất cả huy hiệu</option>
+                            @foreach (var badge in Model.Users.Select(u => u.BadgeId).Distinct())
+                            {
+                                <option value="@badge">@badge</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">Lọc</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height:70vh; overflow-y:auto;">
+                <table id="userTable" class="table table-fixed table-sm table-hover align-middle mb-0 w-100" style="min-width: 80vw">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th style="width:20%;">#</th>
+                            <th style="width:20%;">Tên tài khoản</th>
+                            <th style="width:20%;">Họ và tên</th>
+                            <th style="width:10%;">Kinh nghiệm</th>
+                            <th style="width:10%;">Huy hiệu</th>
+                            <th style="width:20%;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Users != null && Model.Users.Any())
+                        {
+                            int index = 1;
+                            foreach (var user in Model.Users)
+                            {
+                                <tr>
+                                    <td>@index</td>
+                                    <td>@user.Username</td>
+                                    <td>@user.FullName</td>
+                                    <td><span class="badge bg-primary">@user.Exp</span></td>
+                                    <td><span class="badge bg-success">@user.BadgeId</span></td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="/user-detail?id=@user.Id" class="btn btn-warning btn-sm text-white px-2 py-1">
+                                                <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">No users found.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const searchInput = document.getElementById("searchInput");
+    const badgeFilter = document.getElementById("badgeFilter");
+    const resetBtn = document.getElementById("resetBtn");
+    const table = document.getElementById("userTable");
+    const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+    function filterTable() {
+        const searchValue = searchInput.value.toLowerCase();
+        const badgeValue = badgeFilter.value;
+
+        for (let row of rows) {
+            const username = row.cells[1]?.innerText.toLowerCase() || "";
+            const fullname = row.cells[2]?.innerText.toLowerCase() || "";
+            const badge = row.cells[4]?.innerText.trim() || "";
+
+            const matchSearch = username.includes(searchValue) || fullname.includes(searchValue);
+            const matchBadge = badgeValue === "" || badge === badgeValue;
+
+            row.style.display = (matchSearch && matchBadge) ? "" : "none";
+        }
+    }
+
+    searchInput.addEventListener("keyup", filterTable);
+    badgeFilter.addEventListener("change", filterTable);
+
+    resetBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        badgeFilter.value = "";
+        filterTable();
+    });
+</script>
+}

@@ -1,0 +1,25 @@
+<div class="sidebar position-sticky top-0 min-vh-100" id="sidebar">
+    <div class="sidebar-header">
+        <span class="logo text">MyLogo</span>
+        <button class="toggle-btn" onclick="toggleSidebar()">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+    <ul>
+        <li onclick="toggleSubmenu(this)">
+            <i class="fas fa-home"></i> <a class="text text-white text-decoration-none" href="/">Thống kê tổng quát</a>
+        </li>
+        <li onclick="toggleSubmenu(this)">
+            <i class="fa-solid fa-circle-user"></i> <a class="text text-white text-decoration-none" href="/user">Quản lý người dùng</a>
+        </li>
+        <li onclick="toggleSubmenu(this)">
+            <i class="fa-solid fa-fire"></i> <a class="text text-white text-decoration-none" href="/difficulty">Quản lý độ khó</a>
+        </li>
+        <li onclick="toggleSubmenu(this)">
+            <i class="fa-solid fa-file-invoice"></i> <a class="text text-white text-decoration-none" href="/challenge">Quản lý đề bài</a>
+        </li>
+        <li>
+            <i class="fas fa-sign-out-alt"></i> <a class="text text-white text-decoration-none">Đăng xuất</a>
+        </li>
+    </ul>
+</div>

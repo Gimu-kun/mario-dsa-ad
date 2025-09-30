@@ -1,0 +1,190 @@
+@page "/difficulty"
+@model mario_dsa_admin.Pages.Difficulty.DifficultyModel
+
+@{
+    Layout = "Shared/_Layout";
+}
+
+<div class="container-fluid py-3">
+    <h2 class="fw-bold text-center mb-4">Quản lý độ khó</h2>
+
+    <!-- Nút thêm mới -->
+    <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addModal">
+            <i class="fa-solid fa-plus"></i> Thêm độ khó
+        </button>
+    </div>
+
+    <!-- Danh sách độ khó -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <table class="table table-striped table-hover align-middle mb-0 w-100">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Tên độ khó</th>
+                        <th>Số lượng vật phẩm</th>
+                        <th>Số lượng cần diền</th>
+                        <th>Khoảng trọng lượng</th>
+                        <th>Khoảng giá trị</th>
+                        <th>Điểm tối đa</th>
+                        <th>Thời gian tối đa</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Difficulties != null && Model.Difficulties.Any())
+                    {
+                        int index = 1;
+                        foreach (var d in Model.Difficulties)
+                        {
+                            <tr>
+                                <td>@index</td>
+                                <td>@d.Name</td>
+                                <td>@d.ItemsCount</td>
+                                <td>@d.MissCount</td>
+                                <td>@d.MinWeight - @(d.MinWeight + d.WeightRange)</td>
+                                <td>@d.MinValue - @(d.MinValue + d.ValueRange)</td>
+                                <td>@d.MaxScore</td>
+                                <td>@Math.Floor((decimal)d.Duration / 60) phút @(d.Duration % 60) giây</td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" data-bs-target="#editModal-@d.Id">
+                                        <i class="fa-solid fa-pen"></i> Sửa
+                                    </button>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@d.Id" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Xoá độ khó này?')">
+                                            <i class="fa-solid fa-trash"></i> Xoá
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">Không có dữ liệu.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal thêm mới -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thêm độ khó mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Tên độ khó</label>
+                        <input type="text" name="Name" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số lượng vật phẩm</label>
+                        <input type="number" name="ItemsCount" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Số lượng cần điền</label>
+                        <input type="number" name="MissCount" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Trọng lượng (min)</label>
+                        <input type="number" name="MinWeight" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Khoảng trọng lượng</label>
+                        <input type="number" name="WeightRange" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Giá trị (min)</label>
+                        <input type="number" name="MinValue" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Khoảng giá trị</label>
+                        <input type="number" name="ValueRange" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Điểm tối đa</label>
+                        <input type="number" name="MaxScore" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Thời gian tối đa (phút)</label>
+                        <input type="number" name="Duration" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-success">Thêm mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa -->
+@foreach (var d in Model.Difficulties ?? new List<Difficulty>())
+{
+    <div class="modal fade" id="editModal-@d.Id" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Chỉnh sửa độ khó</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="post" asp-page-handler="Edit">
+                    <div class="modal-body row g-3">
+                        <input type="hidden" name="Id" value="@d.Id" />
+                        <div class="col-md-6">
+                            <label class="form-label">Tên độ khó</label>
+                            <input type="text" name="Name" class="form-control" value="@d.Name" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Số lượng vật phẩm</label>
+                            <input type="number" name="ItemsCount" class="form-control" value="@d.ItemsCount" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Số lượng cần điền</label>
+                            <input type="number" name="MissCount" class="form-control" value="@d.MissCount" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Trọng lượng (min)</label>
+                            <input type="number" name="MinWeight" class="form-control" value="@d.MinWeight" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Khoảng trọng lượng</label>
+                            <input type="number" name="WeightRange" class="form-control" value="@d.WeightRange" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Giá trị (min)</label>
+                            <input type="number" name="MinValue" class="form-control" value="@d.MinValue" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Khoảng giá trị</label>
+                            <input type="number" name="ValueRange" class="form-control" value="@d.ValueRange" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Điểm tối đa</label>
+                            <input type="number" name="MaxScore" class="form-control" value="@d.MaxScore" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Thời gian tối đa (phút)</label>
+                            <input type="number" name="Duration" class="form-control" value="@d.Duration" required />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary">Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

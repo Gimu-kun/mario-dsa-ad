@@ -1,0 +1,249 @@
+@page "/user-detail" 
+@model mario_dsa_admin.Pages.User.UserDetailModel 
+@{ 
+    Layout = "_Layout"; 
+    ViewData["Title"] = "Chi tiết người dùng"; 
+}
+
+<style>
+    /* Giữ table full width và đều cột */
+    #historyTable {
+        width: 100%;
+    }
+
+    /* Khoảng cách padding cho từng ô */
+    #historyTable th,
+    #historyTable td {
+        padding: 0.25rem 0.75rem;
+        word-wrap: break-word;
+    }
+
+    /* Cột Thao tác hẹp hơn */
+    #historyTable th:last-child,
+    #historyTable td:last-child {
+        width: 140px;
+    }
+</style>
+
+<div class="container-fluid py-3 flex-row">
+    <!-- Tiêu đề trang -->
+    <div class="mb-4 border-bottom p-2 m-0 w-100">
+        <h2 class="fw-bold mb-1 text-center">
+            @ViewData["Title"]
+        </h2>
+    </div>
+
+    <!-- Thông tin người dùng + Bộ lọc -->
+    <div class="card shadow-sm border-0 mb-3 p-0 m-0">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <!-- Thông tin người dùng -->
+                <div class="col-md-6 border-end">
+                    @if (Model.User != null)
+                    {
+                        <div class="d-flex flex-column flex-wrap align-items-center row-gap-3">
+                            <div class="d-flex column-gap-5 align-items-center justify-content-lg-start">
+                                <div>
+                                    <a href="/user" class="btn btn-sm btn-outline-danger">
+                                        <i class="fa-solid fa-arrow-left"></i> Quay về
+                                    </a>
+                                </div>
+                                <div>
+                                    <small class="text-muted fw-bold">Điểm</small><br/>
+                                    <span class="badge bg-info px-3 py-1">
+                                        <i class="fa-solid fa-star"></i> @Model.User.Exp
+                                    </span>
+                                </div>
+                                <div>
+                                    <small class="text-muted fw-bold">Huy hiệu</small><br/>
+                                    <span class="badge bg-success px-3 py-1">
+                                        <i class="fa-solid fa-medal"></i> @Model.User.BadgeId
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="d-flex column-gap-5 border-top border-1 pt-2">
+                                <div>
+                                    <small class="text-muted fw-bold">UserId</small><br/>
+                                    <span>@Model.User.Id</span>
+                                </div>
+                                <div>
+                                    <small class="text-muted fw-bold">Tên tài khoản</small><br/>
+                                    <span>@Model.User.Username</span>
+                                </div>
+                                <div>
+                                    <small class="text-muted fw-bold">Họ và tên</small><br/>
+                                    <span>@Model.User.FullName</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger text-center">
+                            ❌ Không tìm thấy thông tin người dùng.
+                        </div>
+                    }
+                </div>
+
+                <!-- Bộ lọc -->
+                <div class="col-md-6">
+                    <form method="get" class="row g-2" onsubmit="return cleanUrlBeforeSubmit(this);">
+                        <input type="hidden" name="Id" value="@Model.Id"/>
+
+                        <div class="col-md-3">
+                            <input type="text"
+                                   id="filterChallenge"
+                                   name="Search"
+                                   class="form-control"
+                                   placeholder="🔍 Challenge ID"
+                                   value="@Model.Search">
+                        </div>
+                        <div class="col-md-3">
+                            <select id="filterDifficulty" name="Difficulty" class="form-select">
+                                <option value="">-- Độ khó --</option>
+                                <option value="easy" selected="@(Model.Difficulty == "easy")">Easy</option>
+                                <option value="medium" selected="@(Model.Difficulty == "medium")">Medium</option>
+                                <option value="hard" selected="@(Model.Difficulty == "hard")">Hard</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select id="filterMode" name="Mode" class="form-select">
+                                <option value="">-- Chế độ --</option>
+                                <option value="single" selected="@(Model.Mode == "single")">Chơi đơn</option>
+                                <option value="multiplay" selected="@(Model.Mode == "multiplay")">Chơi đôi</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fa-solid fa-filter"></i> Lọc
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng lịch sử -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height:55vh; overflow-y:auto;">
+                <table class="table table-sm table-striped table-hover align-middle mb-0 w-100" id="historyTable">
+                    <thead class="table-dark sticky-top">
+                    <tr>
+                        <th>Challenge ID</th>
+                        <th>Độ khó</th>
+                        <th>Chế độ</th>
+                        <th>Điểm</th>
+                        <th>Thời gian (s)</th>
+                        <th>Ngày tham gia</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.History != null && Model.History.Any())
+                    {
+                        foreach (var h in Model.History)
+                        {
+                            <tr>
+                                <td class="challenge">@h.ChallengeId</td>
+                                <td class="difficulty">@h.ChallengeDifficulty</td>
+                                <td class="mode">@h.Mode</td>
+                                <td>
+                                    <span class="badge bg-info">@h.TakenScore/@h.MaxScore</span>
+                                </td>
+                                <td>@Math.Floor((decimal)h.SpendTime / 60) phút @(h.SpendTime % 60) giây</td>
+                                <td>@h.TakenAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    <a href="javascript:void(0)" 
+                                       onclick="showChallengeDetail('@h.Id')" 
+                                       class="btn btn-sm btn-outline-info">
+                                        <i class="fa-solid fa-circle-info"></i> Chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">Không có dữ liệu lịch sử.</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chi tiết Challenge -->
+<div class="modal fade" id="challengeDetailModal" tabindex="-1" aria-labelledby="challengeDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="challengeDetailModalLabel">Chi tiết Lịch sử Chơi</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-bordered table-striped">
+                    <tbody>
+                        <tr><th>ID</th><td id="detail-id"></td></tr>
+                        <tr><th>UserId</th><td id="detail-userId"></td></tr>
+                        <tr><th>ChallengeId</th><td id="detail-challengeId"></td></tr>
+                        <tr><th>Độ khó</th><td id="detail-difficulty"></td></tr>
+                        <tr><th>Chế độ</th><td id="detail-mode"></td></tr>
+                        <tr><th>Điểm</th><td><span id="detail-score" class="badge bg-info"></span></td></tr>
+                        <tr><th>Điểm tối đa</th><td id="detail-maxScore"></td></tr>
+                        <tr><th>Thời gian (s)</th><td id="detail-spendTime"></td></tr>
+                        <tr><th>Ngày tham gia</th><td id="detail-takenAt"></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function cleanUrlBeforeSubmit(form) {
+        for (var i = 0; i < form.elements.length; i++) {
+            var element = form.elements[i];
+            if (element.name && (element.value === null || element.value.trim() === '')) {
+                element.removeAttribute('name');
+            }
+        }
+        return true;
+    }
+
+    async function showChallengeDetail(id) {
+        try {
+            const url = `http://localhost:5119/api/take-challenge/${id}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("API error: " + res.status);
+
+            const result = await res.json();
+            const data = result.data;
+
+            document.getElementById("detail-id").innerText = data.id;
+            document.getElementById("detail-userId").innerText = data.userId;
+            document.getElementById("detail-challengeId").innerText = data.challengeId;
+            document.getElementById("detail-difficulty").innerText = data.challengeDifficulty;
+            document.getElementById("detail-mode").innerText = data.mode;
+            document.getElementById("detail-score").innerText = data.takenScore;
+            document.getElementById("detail-maxScore").innerText = data.maxScore;
+            document.getElementById("detail-spendTime").innerText = data.spendTime;
+            document.getElementById("detail-takenAt").innerText = new Date(data.takenAt).toLocaleString();
+
+            const modal = new bootstrap.Modal(document.getElementById("challengeDetailModal"));
+            modal.show();
+        } catch (err) {
+            console.error("Error khi gọi API:", err);
+            alert("Không thể tải dữ liệu chi tiết.");
+        }
+    }
+</script>
+}
